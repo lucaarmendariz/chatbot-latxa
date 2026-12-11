@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="eu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Latxa ChatBot</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Latxa ChatBot</h1>
+    <p id="model">Eredua kargatzen...</p>
+  </header>
+
+  <details id="settings">
+    <summary>Ezarpenak</summary>
+    <label for="system">System prompt</label>
+    <textarea id="system" rows="3">Laguntzaile atsegina eta zehatza zara. Erantzun beti euskaraz, labur eta argi.</textarea>
+    <label for="temperature">Temperature: <span id="tempValue">0.7</span></label>
+    <input id="temperature" type="range" min="0" max="1.5" step="0.1" value="0.7">
+    <button type="button" id="reset">Elkarrizketa berria</button>
+  </details>
+
+  <main id="chat" aria-live="polite"></main>
+
+  <form id="form">
+    <input id="question" placeholder="Zure galdera" autocomplete="off" required>
+    <button id="send">Bidali</button>
+    <button type="button" id="stop" hidden>Gelditu</button>
+  </form>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+  <script src="chat.js"></script>
+</body>
+</html>

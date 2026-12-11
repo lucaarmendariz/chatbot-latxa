@@ -1,49 +1,51 @@
 # Latxa ChatBot
 
-Chatbot web en euskera que usa un modelo de **Hugging Face** ejecutado en local con **Ollama**.
-Backend en Python (Flask) y front-end en HTML + JavaScript, con respuestas en *streaming* (token a token) e historial de conversación.
+Euskarazko web-chatbota, **Hugging Face**-eko eredu bat erabiltzen duena, **Ollama**-rekin lokalean exekutatuta.
+Backend-a Python-en (Flask) eta front-end-a HTML + JavaScript-en, erantzunak *streaming* bidez (tokenez token) eta elkarrizketaren historiarekin.
 
 ```
-Navegador (static/)  --mensajes + historial-->  Flask (app.py)  --stream=True-->  Ollama + Latxa (HF)
-        ^                                              |
-        └──────────── respuesta token a token ─────────┘
+Nabigatzailea (static/)  --mezuak + historia-->  Flask (app.py)  --stream=True-->  Ollama + Latxa (HF)
+          ^                                             |
+          └─────────── erantzuna tokenez token ─────────┘
 ```
+
+> Gaztelaniazko bertsioa: [README.es.md](README.es.md)
 
 ---
 
-## 1. Modelo elegido
+## 1. Aukeratutako eredua
 
 | | |
 |---|---|
-| Modelo original | [HiTZ/Latxa-Llama-3.1-8B-Instruct](https://huggingface.co/HiTZ/Latxa-Llama-3.1-8B-Instruct) |
-| Versión usada | [mradermacher/Latxa-Llama-3.1-8B-Instruct-GGUF](https://huggingface.co/mradermacher/Latxa-Llama-3.1-8B-Instruct-GGUF), cuantización `Q4_K_M` (~4,9 GB) |
-| Dónde se ejecuta | En local, con Ollama |
+| Jatorrizko eredua | [HiTZ/Latxa-Llama-3.1-8B-Instruct](https://huggingface.co/HiTZ/Latxa-Llama-3.1-8B-Instruct) |
+| Erabilitako bertsioa | [mradermacher/Latxa-Llama-3.1-8B-Instruct-GGUF](https://huggingface.co/mradermacher/Latxa-Llama-3.1-8B-Instruct-GGUF), `Q4_K_M` kuantizazioa (~4,9 GB) |
+| Non exekutatzen da | Lokalean, Ollama-rekin |
 
-**Por qué este modelo:**
+**Zergatik eredu hau:**
 
-- Es de **HiTZ**, el mismo grupo que hizo `HiTZ/latxa-7b-v1` (el ejemplo de clase), pero en su versión nueva basada en Llama 3.1.
-- Es un modelo **Instruct**: está entrenado para seguir instrucciones y conversar. `latxa-7b-v1` es un modelo *base*, que solo continúa texto, así que como chatbot responde peor.
-- Habla euskera mucho mejor que un modelo general. Por ejemplo, con `llama3.1` el bot respondía a "Kaixo! Nor zara?" con frases sin sentido en euskera.
-- Para ejecutarlo en un PC normal hace falta formato **GGUF** (cuantizado). `Q4_K_M` es el equilibrio habitual entre calidad y memoria: funciona con unos 8 GB de RAM.
+- **HiTZ**-ena da, klaseko adibidea (`HiTZ/latxa-7b-v1`) egin zuen talde berarena, baina Llama 3.1-en oinarritutako bertsio berria.
+- **Instruct** eredua da: jarraibideak betetzeko eta elkarrizketan aritzeko entrenatuta dago. `latxa-7b-v1` *oinarrizko* eredua (base) da, testua jarraitu besterik ez du egiten, eta chatbot gisa okerrago erantzuten du.
+- Eredu orokor batek baino askoz hobeto egiten du euskaraz. Adibidez, `llama3.1`-ekin, "Kaixo! Nor zara?" galderari zentzurik gabeko esaldiekin erantzuten zion.
+- Ordenagailu arrunt batean exekutatzeko **GGUF** formatua (kuantizatua) behar da. `Q4_K_M` kalitatearen eta memoriaren arteko oreka ohikoa da: 8 GB RAM inguru nahikoa dira.
 
-## 2. Configuraciones realizadas
+## 2. Egindako konfigurazioak
 
-### 2.1 Instalar Ollama y descargar el modelo desde Hugging Face
+### 2.1 Ollama instalatu eta eredua Hugging Face-tik deskargatu
 
-1. Instalar Ollama desde <https://ollama.com/download>.
-2. Ollama puede descargar directamente modelos GGUF de Hugging Face con el prefijo `hf.co/`:
+1. Ollama instalatu: <https://ollama.com/download>.
+2. Ollama-k Hugging Face-ko GGUF ereduak zuzenean deskarga ditzake `hf.co/` aurrizkiarekin:
 
 ```bash
 ollama pull hf.co/mradermacher/Latxa-Llama-3.1-8B-Instruct-GGUF:Q4_K_M
 ollama run  hf.co/mradermacher/Latxa-Llama-3.1-8B-Instruct-GGUF:Q4_K_M "Kaixo! Nor zara?"
-ollama list    # comprobar el nombre exacto del modelo
+ollama list    # ereduaren izen zehatza egiaztatzeko
 ```
 
-Ollama queda escuchando en `http://localhost:11434` y ofrece una API **compatible con OpenAI** en `/v1`. Por eso se puede usar la misma librería `openai` que en clase.
+Ollama `http://localhost:11434` helbidean geratzen da entzuten, eta **OpenAI-rekin bateragarria** den API bat eskaintzen du `/v1`-en. Horregatik erabil daiteke klasean erabilitako `openai` liburutegi bera.
 
-### 2.2 Variables de entorno (`.env`)
+### 2.2 Ingurune-aldagaiak (`.env`)
 
-Se copia `.env.example` como `.env`. El `.env` está en `.gitignore`, así que nunca se sube a GitHub.
+`.env.example` fitxategia `.env` izenarekin kopiatzen da. `.env` fitxategia `.gitignore`-n dago, beraz ez da inoiz GitHub-era igotzen.
 
 ```ini
 API_HOST=ollama
@@ -51,109 +53,111 @@ OLLAMA_ENDPOINT=http://localhost:11434/v1
 OLLAMA_MODEL=hf.co/mradermacher/Latxa-Llama-3.1-8B-Instruct-GGUF:Q4_K_M
 ```
 
-Para cambiar de modelo basta con cambiar `OLLAMA_MODEL`: no hay que tocar el código.
+Eredua aldatzeko, nahikoa da `OLLAMA_MODEL` aldatzea: ez da kodea ukitu behar.
 
 ### 2.3 `utils.py` → `getModel()`
 
-Como en los ejemplos de clase, `getModel()` devuelve `client, MODEL_NAME`. La parte importante:
+Klaseko adibideetan bezala, `getModel()` funtzioak `client, MODEL_NAME` itzultzen ditu. Zati garrantzitsua:
 
 ```python
 client = OpenAI(base_url="http://localhost:11434/v1", api_key="nokey")
 model = os.getenv("OLLAMA_MODEL")
 ```
 
-- `base_url` apunta a Ollama en vez de a OpenAI.
-- `api_key="nokey"`: Ollama no pide clave, pero la librería necesita algún valor.
-- También incluye otras dos opciones (`API_HOST=huggingface` con `HF_TOKEN` y `API_HOST=github` con `GITHUB_TOKEN`), por si no se puede ejecutar el modelo en local.
+- `base_url`-k Ollama-ra seinalatzen du, OpenAI-ra beharrean.
+- `api_key="nokey"`: Ollama-k ez du gakorik eskatzen, baina liburutegiak balioren bat behar du.
+- Beste bi aukera ere baditu (`API_HOST=huggingface` `HF_TOKEN`-arekin eta `API_HOST=github` `GITHUB_TOKEN`-arekin), eredua lokalean exekutatu ezin bada.
 
-### 2.4 Backend: `app.py` (Flask)
+### 2.4 Backend-a: `app.py` (Flask)
 
-- `GET /`: sirve `static/index.html`.
-- `GET /info`: devuelve el nombre del modelo, que se muestra en la cabecera de la web.
-- `POST /chat/stream`: recibe `{messages, temperature}`, llama al modelo con `stream=True` y devuelve cada trozo como una línea JSON (`application/x-ndjson`):
+- `GET /`: `static/index.html` itzultzen du.
+- `GET /info`: ereduaren izena itzultzen du, webgunearen goiburuan erakusteko.
+- `POST /chat/stream`: `{messages, temperature}` jasotzen du, eredua `stream=True`-rekin deitzen du eta zati bakoitza JSON lerro gisa itzultzen du (`application/x-ndjson`):
   ```
   {"content": "Kaixo"}
   {"content": "!"}
   ```
 
-Configuraciones del backend:
+Backend-eko konfigurazioak:
 
-| Ajuste | Valor | Para qué |
+| Ezarpena | Balioa | Zertarako |
 |---|---|---|
-| `MAX_TOKENS` | 512 | Limitar la longitud de cada respuesta (tiempo y coste) |
-| `MAX_MESSAGES` | 20 | Enviar solo los últimos 20 mensajes del historial, más el system prompt |
-| `temperature` | 0 – 1,5 (por defecto 0,7) | Viene del front-end y se limita a ese rango en el servidor |
-| Validación | roles `system/user/assistant` | Rechaza peticiones mal formadas con un error 400 |
-| `try/except` | dentro del stream | Si el modelo falla, el usuario recibe un mensaje claro en vez de una respuesta cortada |
+| `MAX_TOKENS` | 512 | Erantzun bakoitzaren luzera mugatzeko (denbora eta kostua) |
+| `MAX_MESSAGES` | 20 | Historiaren azken 20 mezuak bakarrik bidaltzeko, gehi system prompt-a |
+| `temperature` | 0 – 1,5 (lehenetsia 0,7) | Front-end-etik dator eta zerbitzarian tarte horretara mugatzen da |
+| Balidazioa | `system/user/assistant` rolak | Gaizki osatutako eskaerak 400 errore batekin baztertzen ditu |
+| `try/except` | stream-aren barruan | Ereduak huts egiten badu, erabiltzaileak mezu argi bat jasotzen du, erantzun moztu baten ordez |
 
-### 2.5 Front-end: `static/`
+### 2.5 Front-end-a: `static/`
 
-- `index.html`: el chat, el formulario y el panel **Ezarpenak**.
+- `index.html`: txata, formularioa eta **Ezarpenak** panela.
 - `chat.js`:
-  - Guarda el **historial** (`messages`) y lo envía entero en cada petición, porque el modelo no tiene memoria.
-  - Lee el *stream* con `res.body.getReader()` y usa un *buffer* para las líneas que llegan incompletas.
-  - Cuando termina, añade la respuesta como mensaje `assistant` al historial.
-- `style.css`: el diseño.
+  - **Historia** (`messages`) gordetzen du eta eskaera bakoitzean osorik bidaltzen du, ereduak ez baitu memoriarik.
+  - *Stream*-a `res.body.getReader()`-ekin irakurtzen du, eta *buffer* bat erabiltzen du osatu gabe iristen diren lerroetarako.
+  - Amaitzean, erantzuna `assistant` mezu gisa gehitzen dio historiari.
+- `style.css`: diseinua.
 
-### 2.6 Mejoras añadidas
+### 2.6 Gehitutako hobekuntzak
 
-- **System prompt editable** desde la interfaz. Por defecto: *"Laguntzaile atsegina eta zehatza zara. Erantzun beti euskaraz, labur eta argi."*
-- **Selector de temperature** (deslizador de 0 a 1,5).
-- **Markdown** en las respuestas (listas, código...) con `marked`, saneado con `DOMPurify`.
-- Botón **Gelditu** para cortar la respuesta (`AbortController`) y botón **Elkarrizketa berria** para empezar de cero.
-- Indicador de "cargando" mientras llega el primer token.
+- **System prompt editagarria** interfazetik. Lehenetsia: *"Laguntzaile atsegina eta zehatza zara. Erantzun beti euskaraz, labur eta argi."*
+- **Temperature hautatzailea** (0tik 1,5era bitarteko graduatzailea).
+- **Markdown** erantzunetan (zerrendak, kodea...) `marked`-ekin, `DOMPurify`-rekin garbituta.
+- **Gelditu** botoia erantzuna eteteko (`AbortController`) eta **Elkarrizketa berria** botoia hutsetik hasteko.
+- "Kargatzen" adierazlea lehen tokena iritsi bitartean.
 
-### 2.7 Seguridad
+### 2.7 Segurtasuna
 
-- **Claves solo en el backend**, dentro de `.env`; `.env` está en `.gitignore`. El navegador nunca ve ningún token.
-- Los mensajes del usuario se pintan con **`textContent`** (no `innerHTML`), así que no se ejecuta HTML (evita XSS). Las respuestas del bot en Markdown pasan por **DOMPurify** antes de mostrarse.
-- **Errores controlados** en el backend (`try/except`) y en el front-end (mensaje en rojo).
-- **Coste limitado** con `max_tokens` y el recorte del historial.
+- **Gakoak backend-ean bakarrik**, `.env`-en barruan; `.env` `.gitignore`-n dago. Nabigatzaileak ez du inoiz tokenik ikusten.
+- Erabiltzailearen mezuak **`textContent`**-ekin erakusten dira (ez `innerHTML`-rekin), beraz ez da HTMLrik exekutatzen (XSS saihesten da). Bot-aren Markdown erantzunak **DOMPurify**-tik pasatzen dira erakutsi aurretik.
+- **Erroreak kontrolatuta** backend-ean (`try/except`) eta front-end-ean (mezu gorria).
+- **Kostua mugatuta** `max_tokens`-ekin eta historia moztuz.
 
-## 3. Cómo ejecutarlo
+## 3. Nola exekutatu
 
 ```bash
-# 1. Modelo
+# 1. Eredua
 ollama pull hf.co/mradermacher/Latxa-Llama-3.1-8B-Instruct-GGUF:Q4_K_M
 
-# 2. Entorno y dependencias (yo uso el entorno conda "PIA")
-conda activate PIA              # o bien: python -m venv .venv && .venv\Scripts\activate
+# 2. Ingurunea eta mendekotasunak (nik "PIA" conda ingurunea erabiltzen dut)
+conda activate PIA              # edo: python -m venv .venv && .venv\Scripts\activate
 pip install -r requirements.txt
 
-# 3. Configuración
-cp .env.example .env        # en Windows: copy .env.example .env
+# 3. Konfigurazioa
+cp .env.example .env        # Windows-en: copy .env.example .env
 
-# 4. Arrancar
+# 4. Abiarazi
 python app.py
 ```
 
-Abrir <http://127.0.0.1:5000>.
+Ireki <http://127.0.0.1:5000>.
 
-Para probar el backend sin navegador:
+Backend-a nabigatzailerik gabe probatzeko:
 
 ```bash
 curl -N -X POST http://127.0.0.1:5000/chat/stream -H "Content-Type: application/json" \
   -d '{"messages":[{"role":"user","content":"Kaixo! Nor zara?"}]}'
 ```
 
-## 4. Estructura
+## 4. Egitura
 
 ```
 chatbot-latxa/
-├── app.py             # Flask: rutas / , /info y /chat/stream
-├── utils.py           # getModel(): cliente OpenAI + nombre del modelo
+├── app.py             # Flask: / , /info eta /chat/stream bideak
+├── utils.py           # getModel(): OpenAI bezeroa + ereduaren izena
 ├── requirements.txt   # flask, openai, python-dotenv
-├── .env.example       # plantilla de configuración (el .env real no se sube)
+├── .env.example       # konfigurazio-txantiloia (benetako .env ez da igotzen)
 ├── .gitignore
+├── README.md          # dokumentu hau (euskaraz)
+├── README.es.md       # gaztelaniazko bertsioa
 └── static/
     ├── index.html
     ├── chat.js
     └── style.css
 ```
 
-## 5. Problemas encontrados
+## 5. Aurkitutako arazoak
 
-- **El modelo de clase `latxa-7b-v1` no es de chat.** Se eligió su sucesor *Instruct* (`Latxa-Llama-3.1-8B-Instruct`).
-- **Los modelos de Hugging Face no se ejecutan tal cual en Ollama.** Hace falta una versión GGUF; se usó la de `mradermacher`.
-- **`ModuleNotFoundError: No module named 'flask'` en VS Code.** VS Code usaba otro intérprete de Python (uno gestionado por `uv`, que no deja instalar paquetes con pip). Se solucionó instalando las dependencias en el entorno conda `PIA` y eligiéndolo en VS Code con *Python: Select Interpreter*.
-- **La primera respuesta tarda**, porque Ollama tiene que cargar el modelo en memoria. Las siguientes son más rápidas.
+- **Klaseko `latxa-7b-v1` eredua ez da txaterako.** Haren ondorengo *Instruct* bertsioa aukeratu zen (`Latxa-Llama-3.1-8B-Instruct`).
+- **Hugging Face-ko ereduak ez dira zuzenean Ollama-n exekutatzen.** GGUF bertsio bat behar da; `mradermacher`-ena erabili zen.
+- **`ModuleNotFoundError: No module named 'flask'` VS Code-n.** VS Code beste Python interpretatzaile bat erabiltzen ari zen (`uv`-k kudeatutakoa, pip-ekin paketeak instalatzen uzten ez duena). `PIA` conda ingurunean mendekotasunak instalatuz eta VS Code-n *Python: Select Interpreter*-ekin hura aukeratuz konpondu zen.
+- **Lehen erantzunak denbora behar du**, Ollama-k eredua memorian kargatu behar duelako. Hurrengoak azkarragoak dira.
